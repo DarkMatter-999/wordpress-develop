@@ -583,9 +583,8 @@ class WP_REST_Application_Passwords_Controller extends WP_REST_Controller {
 			$prepared->app_id = $request['app_id'];
 		}
 
-		$prepared->expires = null;
-		if ( isset( $request['expires'] ) && null !== $request['expires'] ) {
-			$prepared->expires = rest_parse_date( $request['expires'] );
+		if ( $request->has_param( 'expires' ) ) {
+			$prepared->expires = null === $request['expires'] ? null : rest_parse_date( $request['expires'] );
 		}
 
 		/**
