@@ -79,13 +79,14 @@ class WP_Application_Passwords {
 	 *     @type array  $1 {
 	 *         The details about the created password.
 	 *
-	 *         @type string $uuid      The unique identifier for the application password.
-	 *         @type string $app_id    A UUID provided by the application to uniquely identify it.
-	 *         @type string $name      The name of the application password.
-	 *         @type string $password  A one-way hash of the password.
-	 *         @type int    $created   Unix timestamp of when the password was created.
-	 *         @type null   $last_used Null.
-	 *         @type null   $last_ip   Null.
+	 *         @type string   $uuid      The unique identifier for the application password.
+	 *         @type string   $app_id    A UUID provided by the application to uniquely identify it.
+	 *         @type string   $name      The name of the application password.
+	 *         @type string   $password  A one-way hash of the password.
+	 *         @type int      $created   Unix timestamp of when the password was created.
+	 *         @type null     $last_used Null.
+	 *         @type null     $last_ip   Null.
+	 *         @type int|null $expires   Unix timestamp of when the password expires, or null if it does not expire.
 	 *     }
 	 * }
 	 */
@@ -149,20 +150,22 @@ class WP_Application_Passwords {
 		 * @param array  $new_item     {
 		 *     The details about the created password.
 		 *
-		 *     @type string $uuid      The unique identifier for the application password.
-		 *     @type string $app_id    A UUID provided by the application to uniquely identify it.
-		 *     @type string $name      The name of the application password.
-		 *     @type string $password  A one-way hash of the password.
-		 *     @type int    $created   Unix timestamp of when the password was created.
-		 *     @type null   $last_used Null.
-		 *     @type null   $last_ip   Null.
+		 *     @type string   $uuid      The unique identifier for the application password.
+		 *     @type string   $app_id    A UUID provided by the application to uniquely identify it.
+		 *     @type string   $name      The name of the application password.
+		 *     @type string   $password  A one-way hash of the password.
+		 *     @type int      $created   Unix timestamp of when the password was created.
+		 *     @type null     $last_used Null.
+		 *     @type null     $last_ip   Null.
+		 *     @type int|null $expires   Unix timestamp of when the password expires, or null if it does not expire.
 		 * }
 		 * @param string $new_password The generated application password in plain text.
 		 * @param array  $args         {
 		 *     Arguments used to create the application password.
 		 *
-		 *     @type string $name   The name of the application password.
-		 *     @type string $app_id A UUID provided by the application to uniquely identify it.
+		 *     @type string   $name    The name of the application password.
+		 *     @type string   $app_id  A UUID provided by the application to uniquely identify it.
+		 *     @type int|null $expires Optional. Unix timestamp of when the password expires. Default null.
 		 * }
 		 */
 		do_action( 'wp_create_application_password', $user_id, $new_item, $new_password, $args );
@@ -187,6 +190,7 @@ class WP_Application_Passwords {
 	 *         @type int         $created   Unix timestamp of when the password was created.
 	 *         @type int|null    $last_used The Unix timestamp of the GMT date the application password was last used.
 	 *         @type string|null $last_ip   The IP address the application password was last used by.
+	 *         @type int|null    $expires   Optional. Unix timestamp of when the password expires, or null if it does not expire.
 	 *     }
 	 * }
 	 */
@@ -230,6 +234,7 @@ class WP_Application_Passwords {
 	 *     @type int         $created   Unix timestamp of when the password was created.
 	 *     @type int|null    $last_used The Unix timestamp of the GMT date the application password was last used.
 	 *     @type string|null $last_ip   The IP address the application password was last used by.
+	 *     @type int|null    $expires   Optional. Unix timestamp of when the password expires, or null if it does not expire.
 	 * }
 	 */
 	public static function get_user_application_password( $user_id, $uuid ) {
@@ -270,6 +275,7 @@ class WP_Application_Passwords {
 	 *
 	 * @since 5.6.0
 	 * @since 6.8.0 The actual password should now be hashed using wp_fast_hash().
+	 * @since 7.3.0 Added support for updating the expiration date.
 	 *
 	 * @param int    $user_id User ID.
 	 * @param string $uuid    The password's UUID.
@@ -283,6 +289,7 @@ class WP_Application_Passwords {
 	 *     @type int         $created   Unix timestamp of when the password was created.
 	 *     @type int|null    $last_used The Unix timestamp of the GMT date the application password was last used.
 	 *     @type string|null $last_ip   The IP address the application password was last used by.
+	 *     @type int|null    $expires   Optional. Unix timestamp of when the password expires. Pass null to clear the expiration.
 	 * }
 	 * @return true|WP_Error True if successful, otherwise a WP_Error instance is returned on error.
 	 */
@@ -341,6 +348,7 @@ class WP_Application_Passwords {
 			 *     @type int         $created   Unix timestamp of when the password was created.
 			 *     @type int|null    $last_used The Unix timestamp of the GMT date the application password was last used.
 			 *     @type string|null $last_ip   The IP address the application password was last used by.
+			 *     @type int|null    $expires   Optional. Unix timestamp of when the password expires, or null if it does not expire.
 			 * }
 			 * @param array $update  The information to update.
 			 */
@@ -475,6 +483,7 @@ class WP_Application_Passwords {
 	 *         @type int         $created   Unix timestamp of when the password was created.
 	 *         @type int|null    $last_used The Unix timestamp of the GMT date the application password was last used.
 	 *         @type string|null $last_ip   The IP address the application password was last used by.
+	 *         @type int|null    $expires   Optional. Unix timestamp of when the password expires, or null if it does not expire.
 	 *     }
 	 * }
 	 * @return int|bool User meta ID if the key didn't exist (ie. this is the first time that an application password

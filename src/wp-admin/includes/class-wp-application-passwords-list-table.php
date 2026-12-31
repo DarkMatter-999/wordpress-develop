@@ -105,7 +105,7 @@ class WP_Application_Passwords_List_Table extends WP_List_Table {
 	/**
 	 * Handles the expires column output.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param array $item The current application password item.
 	 */

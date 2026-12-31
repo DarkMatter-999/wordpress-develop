@@ -107,7 +107,8 @@
 
 	/**
 	 * Handles the inline editing of an application password expiration date.
-	 * * @since 7.1.0
+	 *
+	 * @since 7.3.0
 	 */
 	$appPassTbody.on( 'click', '.edit-expires', function( e ) {
 		e.preventDefault();
@@ -331,7 +332,7 @@
 	/**
 	 * Updates the earliest expiration allowed in an application password input.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param {jQuery} $input The expiration input.
 	 */
