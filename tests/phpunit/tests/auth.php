@@ -1780,6 +1780,30 @@ class Tests_Auth extends WP_UnitTestCase {
 	/**
 	 * @ticket 53995
 	 */
+	public function test_authenticate_application_password_before_expiration() {
+		add_filter( 'application_password_is_api_request', '__return_true' );
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+
+		$expires = time() + DAY_IN_SECONDS;
+		list( $password, $item ) = WP_Application_Passwords::create_new_application_password(
+			self::$user_id,
+			array(
+				'name'    => 'phpunit',
+				'expires' => $expires,
+			)
+		);
+
+		$user = wp_authenticate_application_password( null, self::$_user->user_login, $password );
+		$this->assertInstanceOf( WP_User::class, $user );
+		$this->assertSame( self::$user_id, $user->ID );
+
+		$stored = WP_Application_Passwords::get_user_application_password( self::$user_id, $item['uuid'] );
+		$this->assertSame( $expires, $stored['expires'] );
+	}
+
+	/**
+	 * @ticket 53995
+	 */
 	public function test_authenticate_application_password_expired() {
 		add_filter( 'application_password_is_api_request', '__return_true' );
 		add_filter( 'wp_is_application_passwords_available', '__return_true' );
