@@ -657,6 +657,11 @@ mockedApiResponse.Schema = {
                                 "type": "string"
                             },
                             "required": false
+                        },
+                        "excerpt_length": {
+                            "description": "Override the default excerpt length.",
+                            "type": "integer",
+                            "required": false
                         }
                     }
                 },
@@ -1862,6 +1867,11 @@ mockedApiResponse.Schema = {
                                 ],
                                 "type": "string"
                             },
+                            "required": false
+                        },
+                        "excerpt_length": {
+                            "description": "Override the default excerpt length.",
+                            "type": "integer",
                             "required": false
                         }
                     }
@@ -4669,6 +4679,24 @@ mockedApiResponse.Schema = {
                             "format": "date-time",
                             "required": false
                         },
+                        "author": {
+                            "description": "Limit result set to posts assigned to specific authors.",
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            },
+                            "default": [],
+                            "required": false
+                        },
+                        "author_exclude": {
+                            "description": "Ensure result set excludes posts assigned to specific authors.",
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            },
+                            "default": [],
+                            "required": false
+                        },
                         "before": {
                             "description": "Limit response to posts published before a given ISO8601 compliant date.",
                             "type": "string",
@@ -4871,6 +4899,11 @@ mockedApiResponse.Schema = {
                                 }
                             ],
                             "required": false
+                        },
+                        "excerpt_length": {
+                            "description": "Override the default excerpt length.",
+                            "type": "integer",
+                            "required": false
                         }
                     }
                 },
@@ -4968,6 +5001,11 @@ mockedApiResponse.Schema = {
                                     "readonly": true
                                 }
                             },
+                            "required": false
+                        },
+                        "author": {
+                            "description": "The ID for the author of the post.",
+                            "type": "integer",
                             "required": false
                         },
                         "excerpt": {
@@ -5177,6 +5215,11 @@ mockedApiResponse.Schema = {
                                     "readonly": true
                                 }
                             },
+                            "required": false
+                        },
+                        "author": {
+                            "description": "The ID for the author of the post.",
+                            "type": "integer",
                             "required": false
                         },
                         "excerpt": {
@@ -5541,6 +5584,11 @@ mockedApiResponse.Schema = {
                                     "readonly": true
                                 }
                             },
+                            "required": false
+                        },
+                        "author": {
+                            "description": "The ID for the author of the post.",
+                            "type": "integer",
                             "required": false
                         },
                         "excerpt": {
@@ -10583,7 +10631,8 @@ mockedApiResponse.Schema = {
                             "description": "Limit result set to comments of specific parent IDs.",
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "type": "integer",
+                                "minimum": 0
                             },
                             "required": false
                         },
@@ -10606,9 +10655,14 @@ mockedApiResponse.Schema = {
                             "required": false
                         },
                         "status": {
-                            "default": "approve",
-                            "description": "Limit result set to comments assigned a specific status. Requires authorization.",
-                            "type": "string",
+                            "default": [
+                                "approve"
+                            ],
+                            "description": "Limit result set to comments assigned one or more statuses. Requires authorization.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
                             "required": false
                         },
                         "type": {
@@ -10702,12 +10756,14 @@ mockedApiResponse.Schema = {
                             "default": 0,
                             "description": "The ID for the parent of the comment.",
                             "type": "integer",
+                            "minimum": 0,
                             "required": false
                         },
                         "post": {
                             "default": 0,
                             "description": "The ID of the associated post object.",
                             "type": "integer",
+                            "minimum": 0,
                             "required": false
                         },
                         "status": {
@@ -10850,11 +10906,13 @@ mockedApiResponse.Schema = {
                         "parent": {
                             "description": "The ID for the parent of the comment.",
                             "type": "integer",
+                            "minimum": 0,
                             "required": false
                         },
                         "post": {
                             "description": "The ID of the associated post object.",
                             "type": "integer",
+                            "minimum": 0,
                             "required": false
                         },
                         "status": {
@@ -11171,7 +11229,7 @@ mockedApiResponse.Schema = {
                         },
                         "url": {
                             "title": "",
-                            "description": "Site URL.",
+                            "description": "The URL where WordPress core files are served. May differ from the public site URL.",
                             "type": "string",
                             "format": "uri",
                             "required": false
@@ -11205,6 +11263,8 @@ mockedApiResponse.Schema = {
                             "title": "",
                             "description": "A day number of the week that the week should start on.",
                             "type": "integer",
+                            "minimum": 0,
+                            "maximum": 6,
                             "required": false
                         },
                         "language": {
@@ -11241,6 +11301,10 @@ mockedApiResponse.Schema = {
                             "title": "Show on front",
                             "description": "What to show on the front page",
                             "type": "string",
+                            "enum": [
+                                "posts",
+                                "page"
+                            ],
                             "required": false
                         },
                         "page_on_front": {
@@ -12762,12 +12826,25 @@ mockedApiResponse.Schema = {
                                                 "boolean",
                                                 "null"
                                             ]
+                                        },
+                                        "open_world": {
+                                            "description": "Whether the ability may interact with systems outside of the site, such as remote HTTP services or email recipients.",
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
                                         }
                                     },
                                     "additionalProperties": true
                                 }
                             },
                             "additionalProperties": true,
+                            "required": false
+                        },
+                        "has_required_capabilities": {
+                            "description": "Limit results to abilities whose required capabilities the current user has. Abilities without required capabilities are always included. Permission callbacks don't run, so an included ability can still deny execution.",
+                            "type": "boolean",
+                            "default": false,
                             "required": false
                         }
                     }
@@ -13059,6 +13136,74 @@ mockedApiResponse.Schema = {
                     }
                 ]
             }
+        },
+        "/wp/v2/entity-actions": {
+            "namespace": "wp/v2",
+            "methods": [
+                "GET"
+            ],
+            "endpoints": [
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "args": {
+                        "kind": {
+                            "description": "Entity kind.",
+                            "type": "string",
+                            "minLength": 1,
+                            "required": true
+                        },
+                        "name": {
+                            "description": "Entity name.",
+                            "type": "string",
+                            "minLength": 1,
+                            "required": true
+                        }
+                    }
+                }
+            ],
+            "_links": {
+                "self": [
+                    {
+                        "href": "http://example.org/index.php?rest_route=/wp/v2/entity-actions"
+                    }
+                ]
+            }
+        },
+        "/wp/v2/entity-fields": {
+            "namespace": "wp/v2",
+            "methods": [
+                "GET"
+            ],
+            "endpoints": [
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "args": {
+                        "kind": {
+                            "description": "Entity kind.",
+                            "type": "string",
+                            "minLength": 1,
+                            "required": true
+                        },
+                        "name": {
+                            "description": "Entity name.",
+                            "type": "string",
+                            "minLength": 1,
+                            "required": true
+                        }
+                    }
+                }
+            ],
+            "_links": {
+                "self": [
+                    {
+                        "href": "http://example.org/index.php?rest_route=/wp/v2/entity-fields"
+                    }
+                ]
+            }
         }
     },
     "image_sizes": {
@@ -13096,6 +13241,7 @@ mockedApiResponse.Schema = {
     "image_size_threshold": 2560,
     "image_strip_meta": true,
     "image_max_bit_depth": 16,
+    "generate_animated_image_subsizes": true,
     "site_logo": 0,
     "site_icon": 0,
     "site_icon_url": ""
@@ -13434,9 +13580,7 @@ mockedApiResponse.postRevisions = [
         "excerpt": {
             "rendered": ""
         },
-        "meta": {
-            "meta_key": ""
-        },
+        "meta": [],
         "_links": {
             "parent": [
                 {
@@ -13466,9 +13610,7 @@ mockedApiResponse.postRevisions = [
         "excerpt": {
             "rendered": "<p>REST API Client Fixture: Post</p>\n"
         },
-        "meta": {
-            "meta_key": ""
-        },
+        "meta": [],
         "_links": {
             "parent": [
                 {
@@ -13500,9 +13642,7 @@ mockedApiResponse.revision = {
     "excerpt": {
         "rendered": "<p>REST API Client Fixture: Post</p>\n"
     },
-    "meta": {
-        "meta_key": ""
-    }
+    "meta": []
 };
 
 mockedApiResponse.postAutosaves = [
@@ -13527,9 +13667,7 @@ mockedApiResponse.postAutosaves = [
         "excerpt": {
             "rendered": ""
         },
-        "meta": {
-            "meta_key": ""
-        },
+        "meta": [],
         "_links": {
             "parent": [
                 {
@@ -13561,9 +13699,7 @@ mockedApiResponse.autosave = {
     "excerpt": {
         "rendered": ""
     },
-    "meta": {
-        "meta_key": ""
-    }
+    "meta": []
 };
 
 mockedApiResponse.PagesCollection = [
@@ -13732,9 +13868,7 @@ mockedApiResponse.pageRevisions = [
         "excerpt": {
             "rendered": ""
         },
-        "meta": {
-            "meta_key": ""
-        },
+        "meta": [],
         "_links": {
             "parent": [
                 {
@@ -13764,9 +13898,7 @@ mockedApiResponse.pageRevisions = [
         "excerpt": {
             "rendered": "<p>REST API Client Fixture: Page</p>\n"
         },
-        "meta": {
-            "meta_key": ""
-        },
+        "meta": [],
         "_links": {
             "parent": [
                 {
@@ -13798,9 +13930,7 @@ mockedApiResponse.pageRevision = {
     "excerpt": {
         "rendered": "<p>REST API Client Fixture: Page</p>\n"
     },
-    "meta": {
-        "meta_key": ""
-    }
+    "meta": []
 };
 
 mockedApiResponse.pageAutosaves = [
@@ -13825,9 +13955,7 @@ mockedApiResponse.pageAutosaves = [
         "excerpt": {
             "rendered": ""
         },
-        "meta": {
-            "meta_key": ""
-        },
+        "meta": [],
         "_links": {
             "parent": [
                 {
@@ -13859,9 +13987,7 @@ mockedApiResponse.pageAutosave = {
     "excerpt": {
         "rendered": ""
     },
-    "meta": {
-        "meta_key": ""
-    }
+    "meta": []
 };
 
 mockedApiResponse.MediaCollection = [

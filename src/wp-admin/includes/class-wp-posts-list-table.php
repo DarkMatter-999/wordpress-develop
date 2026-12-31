@@ -298,7 +298,6 @@ class WP_Posts_List_Table extends WP_List_Table {
 		$status_links = array();
 		$num_posts    = wp_count_posts( $post_type, 'readable' );
 		$total_posts  = array_sum( (array) $num_posts );
-		$class        = '';
 
 		$current_user_id = get_current_user_id();
 		$all_args        = array( 'post_type' => $post_type );
@@ -310,10 +309,6 @@ class WP_Posts_List_Table extends WP_List_Table {
 		}
 
 		if ( $this->user_posts_count && $this->user_posts_count !== $total_posts ) {
-			if ( isset( $_GET['author'] ) && ( $current_user_id === (int) $_GET['author'] ) ) {
-				$class = 'current';
-			}
-
 			$mine_args = array(
 				'post_type' => $post_type,
 				'author'    => $current_user_id,
@@ -337,7 +332,6 @@ class WP_Posts_List_Table extends WP_List_Table {
 			);
 
 			$all_args['all_posts'] = 1;
-			$class                 = '';
 		}
 
 		$all_inner_html = sprintf(
@@ -354,7 +348,7 @@ class WP_Posts_List_Table extends WP_List_Table {
 		$status_links['all'] = array(
 			'url'     => esc_url( add_query_arg( $all_args, 'edit.php' ) ),
 			'label'   => $all_inner_html,
-			'current' => empty( $class ) && ( $this->is_base_request() || isset( $_REQUEST['all_posts'] ) ),
+			'current' => $this->is_base_request() || isset( $_REQUEST['all_posts'] ),
 		);
 
 		if ( $mine ) {
@@ -362,16 +356,10 @@ class WP_Posts_List_Table extends WP_List_Table {
 		}
 
 		foreach ( get_post_stati( array( 'show_in_admin_status_list' => true ), 'objects' ) as $status ) {
-			$class = '';
-
 			$status_name = $status->name;
 
 			if ( ! in_array( $status_name, $avail_post_stati, true ) || empty( $num_posts->$status_name ) ) {
 				continue;
-			}
-
-			if ( isset( $_REQUEST['post_status'] ) && $status_name === $_REQUEST['post_status'] ) {
-				$class = 'current';
 			}
 
 			$status_args = array(
@@ -392,8 +380,6 @@ class WP_Posts_List_Table extends WP_List_Table {
 		}
 
 		if ( ! empty( $this->sticky_posts_count ) ) {
-			$class = ! empty( $_REQUEST['show_sticky'] ) ? 'current' : '';
-
 			$sticky_args = array(
 				'post_type'   => $post_type,
 				'show_sticky' => 1,
@@ -596,7 +582,7 @@ class WP_Posts_List_Table extends WP_List_Table {
 
 			if ( ! empty( $output ) ) {
 				echo $output;
-				submit_button( __( 'Filter' ), 'compact', 'filter_action', false, array( 'id' => 'post-query-submit' ) );
+				submit_button( _x( 'Filter', 'verb' ), 'compact', 'filter_action', false, array( 'id' => 'post-query-submit' ) );
 			}
 		}
 
@@ -1860,7 +1846,9 @@ class WP_Posts_List_Table extends WP_List_Table {
 							 * @see wp_dropdown_users()
 							 *
 							 * @param array $users_opt An array of arguments passed to wp_dropdown_users().
-							 * @param bool  $bulk      A flag to denote if it's a bulk action.
+							 * @param int   $bulk      A flag to denote if it's a bulk action.
+							 *
+							 * @phpstan-param 0|1 $bulk
 							 */
 							$users_opt = apply_filters( 'quick_edit_dropdown_authors_args', $users_opt, $bulk );
 
@@ -1965,7 +1953,9 @@ class WP_Posts_List_Table extends WP_List_Table {
 							 * @see wp_dropdown_pages()
 							 *
 							 * @param array $dropdown_args An array of arguments passed to wp_dropdown_pages().
-							 * @param bool  $bulk          A flag to denote if it's a bulk action.
+							 * @param int   $bulk          A flag to denote if it's a bulk action.
+							 *
+							 * @phpstan-param 0|1 $bulk
 							 */
 							$dropdown_args = apply_filters( 'quick_edit_dropdown_pages_args', $dropdown_args, $bulk );
 
@@ -2114,10 +2104,12 @@ class WP_Posts_List_Table extends WP_List_Table {
 								 *
 								 * @since 6.9.0
 								 *
-								 * @param array<string,string> $inline_edit_statuses An array of statuses available in the Quick Edit UI.
-								 * @param string               $post_type            The post type slug.
-								 * @param bool                 $bulk                 A flag to denote if it's a bulk action.
-								 * @param bool                 $can_publish          A flag to denote if the user can publish posts.
+								 * @param array<int|string, string> $inline_edit_statuses An array of statuses available in the Quick Edit UI.
+								 * @param string                    $post_type            The post type slug.
+								 * @param int                       $bulk                 A flag to denote if it's a bulk action.
+								 * @param bool                      $can_publish          A flag to denote if the user can publish posts.
+								 *
+								 * @phpstan-param 0|1 $bulk
 								 */
 								$inline_edit_statuses = apply_filters( 'quick_edit_statuses', $inline_edit_statuses, $screen->post_type, $bulk, $can_publish );
 

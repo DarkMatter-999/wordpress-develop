@@ -1,21 +1,34 @@
 /**
- * WordPress dependencies
+ * Internal dependencies
  */
-import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { test, expect } from '../../fixtures';
+import { signIn } from '../../fixtures/user';
 
 const TEST_APPLICATION_NAME = 'Test Application';
 
 test.describe( 'Manage applications passwords', () => {
 	test.use( {
-		applicationPasswords: async ( { requestUtils, admin, page }, use ) => {
+		storageState: { cookies: [], origins: [] },
+		// Each test uses its own user, so parallel copies do not see each other's application passwords.
+		applicationPasswords: async (
+			{ requestUtils, admin, page, userFactory },
+			use
+		) => {
+			const { user, username, password } = await userFactory.create( {
+				roles: [ 'subscriber' ],
+			} );
+			await signIn( page, username, password );
+			await expect( page ).toHaveURL( /\/wp-admin\/profile\.php/ );
+
 			await use(
-				new ApplicationPasswords( { requestUtils, admin, page } )
+				new ApplicationPasswords( {
+					requestUtils,
+					admin,
+					page,
+					userId: user.id,
+				} )
 			);
 		},
-	} );
-
-	test.beforeEach( async ( { applicationPasswords } ) => {
-		await applicationPasswords.delete();
 	} );
 
 	test( 'should correctly create a new application password', async ( {
@@ -129,157 +142,112 @@ test.describe( 'Manage applications passwords', () => {
 		] ) {
 			test( `should preserve site-local expiry dates in ${ timezone }`, async ( {
 				page,
-				admin,
+				siteOptions,
 				applicationPasswords,
 			} ) => {
-				await admin.visitAdminPage( '/options-general.php' );
-				const originalTimezone = await page
-					.locator( '#timezone_string' )
-					.inputValue();
-				try {
-					await page
-						.locator( '#timezone_string' )
-						.selectOption( timezone );
-					await page
-						.getByRole( 'button', {
-							name: 'Save Changes',
-							exact: true,
-						} )
-						.click();
-					await page.clock.setFixedTime(
-						new Date(
-							new Date( created + 'Z' ).getTime() - 15 * 60 * 1000
-						)
-					);
-					await applicationPasswords.create(
-						TEST_APPLICATION_NAME,
-						'2028-07-15T00:30'
-					);
+				await siteOptions.set( {
+					timezone_string: timezone === 'UTC+5.5' ? '' : timezone,
+					gmt_offset: timezone === 'UTC+5.5' ? 5.5 : 0,
+				} );
+				await page.clock.setFixedTime(
+					new Date(
+						new Date( created + 'Z' ).getTime() - 15 * 60 * 1000
+					)
+				);
+				await applicationPasswords.create(
+					TEST_APPLICATION_NAME,
+					'2028-07-15T00:30'
+				);
 
-					const [ app ] = await applicationPasswords.get();
-					expect( app.expires ).toBe( created );
-					const expiresCell = page
-						.locator( '.column-expires' )
-						.filter( { has: page.locator( '.edit-expires' ) } );
-					await expect( expiresCell ).toContainText(
-						'July 15, 2028 12:30 am'
-					);
-					await expect( expiresCell ).not.toContainText(
-						'Expired on'
-					);
+				const [ app ] = await applicationPasswords.get();
+				expect( app.expires ).toBe( created );
+				const expiresCell = page
+					.locator( '.column-expires' )
+					.filter( { has: page.locator( '.edit-expires' ) } );
+				await expect( expiresCell ).toContainText(
+					'July 15, 2028 12:30 am'
+				);
+				await expect( expiresCell ).not.toContainText(
+					'Expired on'
+				);
 
-					// Both AJAX-rendered and server-rendered rows must reopen with the site date.
-					await page.locator( '.edit-expires' ).click();
-					await expect(
-						page.locator( '.edit-expires-input' )
-					).toHaveValue( '2028-07-15T00:30' );
-					await page
-						.getByRole( 'button', { name: 'Cancel', exact: true } )
-						.click();
-					await page.reload();
-					await expect( expiresCell ).toContainText(
-						'July 15, 2028 12:30 am'
-					);
-					await page.locator( '.edit-expires' ).click();
-					await expect(
-						page.locator( '.edit-expires-input' )
-					).toHaveValue( '2028-07-15T00:30' );
-					await page
-						.locator( '.edit-expires-input' )
-						.fill( '2029-01-15T16:45' );
-					await page
-						.getByRole( 'button', { name: 'Save', exact: true } )
-						.click();
-					await expect( page.getByRole( 'alert' ) ).toContainText(
-						'Application password expiration updated.'
-					);
+				// Both AJAX-rendered and server-rendered rows must reopen with the site date.
+				await page.locator( '.edit-expires' ).click();
+				await expect(
+					page.locator( '.edit-expires-input' )
+				).toHaveValue( '2028-07-15T00:30' );
+				await page
+					.getByRole( 'button', { name: 'Cancel', exact: true } )
+					.click();
+				await page.reload();
+				await expect( expiresCell ).toContainText(
+					'July 15, 2028 12:30 am'
+				);
+				await page.locator( '.edit-expires' ).click();
+				await expect(
+					page.locator( '.edit-expires-input' )
+				).toHaveValue( '2028-07-15T00:30' );
+				await page
+					.locator( '.edit-expires-input' )
+					.fill( '2029-01-15T16:45' );
+				await page
+					.getByRole( 'button', { name: 'Save', exact: true } )
+					.click();
+				await expect( page.getByRole( 'alert' ) ).toContainText(
+					'Application password expiration updated.'
+				);
 
-					const [ updatedApp ] = await applicationPasswords.get();
-					expect( updatedApp.expires ).toBe( updated );
-					await expect( expiresCell ).toContainText(
-						'January 15, 2029 4:45 pm'
-					);
-					await page.locator( '.edit-expires' ).click();
-					await expect(
-						page.locator( '.edit-expires-input' )
-					).toHaveValue( '2029-01-15T16:45' );
-					await page.reload();
-					await expect( expiresCell ).toContainText(
-						'January 15, 2029 4:45 pm'
-					);
-				} finally {
-					await admin.visitAdminPage( '/options-general.php' );
-					await page
-						.locator( '#timezone_string' )
-						.selectOption( originalTimezone );
-					await page
-						.getByRole( 'button', {
-							name: 'Save Changes',
-							exact: true,
-						} )
-						.click();
-				}
+				const [ updatedApp ] = await applicationPasswords.get();
+				expect( updatedApp.expires ).toBe( updated );
+				await expect( expiresCell ).toContainText(
+					'January 15, 2029 4:45 pm'
+				);
+				await page.locator( '.edit-expires' ).click();
+				await expect(
+					page.locator( '.edit-expires-input' )
+				).toHaveValue( '2029-01-15T16:45' );
+				await page.reload();
+				await expect( expiresCell ).toContainText(
+					'January 15, 2029 4:45 pm'
+				);
 			} );
 		}
 
 		test( 'should preserve an unchanged expiry during the repeated DST hour', async ( {
 			page,
-			admin,
+			siteOptions,
 			requestUtils,
 			applicationPasswords,
 		} ) => {
-			await admin.visitAdminPage( '/options-general.php' );
-			const originalTimezone = await page
-				.locator( '#timezone_string' )
-				.inputValue();
-			try {
+			await siteOptions.set( {
+				timezone_string: 'America/New_York',
+			} );
+			await applicationPasswords.create(
+				TEST_APPLICATION_NAME,
+				'2028-07-15T00:30:37'
+			);
+			const [ app ] = await applicationPasswords.get();
+			expect( app.expires ).toBe( '2028-07-15T04:30:37' );
+			await requestUtils.rest( {
+				method: 'PUT',
+				path: `/wp/v2/users/${ applicationPasswords.userId }/application-passwords/${ app.uuid }`,
+				data: { expires: '2028-11-05T06:30:37Z' },
+			} );
+			await page.reload();
+			// The later 01:30 during the fallback must not become the earlier 01:30.
+			for ( let i = 0; i < 2; i++ ) {
+				await page.locator( '.edit-expires' ).click();
+				await expect(
+					page.locator( '.edit-expires-input' )
+				).toHaveValue( '2028-11-05T01:30:37' );
 				await page
-					.locator( '#timezone_string' )
-					.selectOption( 'America/New_York' );
-				await page
-					.getByRole( 'button', {
-						name: 'Save Changes',
-						exact: true,
-					} )
+					.getByRole( 'button', { name: 'Save', exact: true } )
 					.click();
-				await applicationPasswords.create(
-					TEST_APPLICATION_NAME,
-					'2028-07-15T00:30:37'
+				await expect( page.getByRole( 'alert' ) ).toContainText(
+					'Application password expiration updated.'
 				);
-				const [ app ] = await applicationPasswords.get();
-				expect( app.expires ).toBe( '2028-07-15T04:30:37' );
-				await requestUtils.rest( {
-					method: 'PUT',
-					path: `/wp/v2/users/me/application-passwords/${ app.uuid }`,
-					data: { expires: '2028-11-05T06:30:37Z' },
-				} );
-				await page.reload();
-				// The later 01:30 during the fallback must not become the earlier 01:30.
-				for ( let i = 0; i < 2; i++ ) {
-					await page.locator( '.edit-expires' ).click();
-					await expect(
-						page.locator( '.edit-expires-input' )
-					).toHaveValue( '2028-11-05T01:30:37' );
-					await page
-						.getByRole( 'button', { name: 'Save', exact: true } )
-						.click();
-					await expect( page.getByRole( 'alert' ) ).toContainText(
-						'Application password expiration updated.'
-					);
-					const [ saved ] = await applicationPasswords.get();
-					expect( saved.expires ).toBe( '2028-11-05T06:30:37' );
-				}
-			} finally {
-				await admin.visitAdminPage( '/options-general.php' );
-				await page
-					.locator( '#timezone_string' )
-					.selectOption( originalTimezone );
-				await page
-					.getByRole( 'button', {
-						name: 'Save Changes',
-						exact: true,
-					} )
-					.click();
+				const [ saved ] = await applicationPasswords.get();
+				expect( saved.expires ).toBe( '2028-11-05T06:30:37' );
 			}
 		} );
 	} );
@@ -718,10 +686,11 @@ test.describe( 'Application password expiry removal', () => {
 } );
 
 class ApplicationPasswords {
-	constructor( { requestUtils, page, admin } ) {
+	constructor( { requestUtils, page, admin, userId } ) {
 		this.requestUtils = requestUtils;
 		this.page = page;
 		this.admin = admin;
+		this.userId = userId;
 	}
 
 	async create( applicationName = TEST_APPLICATION_NAME, expires = null ) {
@@ -749,14 +718,7 @@ class ApplicationPasswords {
 	async get() {
 		return this.requestUtils.rest( {
 			method: 'GET',
-			path: '/wp/v2/users/me/application-passwords',
-		} );
-	}
-
-	async delete() {
-		await this.requestUtils.rest( {
-			method: 'DELETE',
-			path: '/wp/v2/users/me/application-passwords',
+			path: `/wp/v2/users/${ this.userId }/application-passwords`,
 		} );
 	}
 }
