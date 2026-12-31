@@ -44,6 +44,8 @@ function wp_get_block_style_variation_name_from_registered_style( string $class_
  *
  * @param mixed $layout Layout object.
  * @return array Child layout values, or an empty array.
+ *
+ * @phpstan-pure
  */
 function wp_get_layout_child_values( $layout ) {
 	if ( ! is_array( $layout ) ) {
@@ -63,6 +65,8 @@ function wp_get_layout_child_values( $layout ) {
  *
  * @param mixed $layout Layout object.
  * @return array Container layout values, or an empty array.
+ *
+ * @phpstan-pure
  */
 function wp_get_layout_container_values( $layout ) {
 	if ( ! is_array( $layout ) ) {
@@ -110,6 +114,11 @@ function wp_sanitize_block_gap_value( $gap_value ) {
 
 	if ( '' === trim( $gap_value ) ) {
 		return null;
+	}
+
+	// Allow valid CSS custom property references, e.g. var(--wp--preset--spacing--32).
+	if ( preg_match( '/^var\(--[a-zA-Z0-9_-]+\)$/', $gap_value ) ) {
+		return $gap_value;
 	}
 
 	return $gap_value && preg_match( '%[\\\(&=}]|/\*%', $gap_value ) ? null : $gap_value;
@@ -237,7 +246,7 @@ function wp_get_child_layout_style_rules( $selector, $child_layout, $parent_layo
 		$column_start_number = floatval( $column_start );
 		$parent_column_width = $minimum_column_width ? $minimum_column_width : '12rem';
 		$parent_column_value = floatval( $parent_column_width );
-		$parent_column_unit  = explode( $parent_column_value, $parent_column_width );
+		$parent_column_unit  = explode( (string) $parent_column_value, $parent_column_width );
 
 		$num_cols_to_break_at = 2;
 		if ( $column_span_number && $column_start_number ) {
@@ -300,6 +309,8 @@ function wp_get_child_layout_style_rules( $selector, $child_layout, $parent_layo
  * @access private
  *
  * @return array[] Layout definitions.
+ *
+ * @phpstan-pure
  */
 function wp_get_layout_definitions() {
 	$layout_definitions = array(
@@ -311,17 +322,17 @@ function wp_get_layout_definitions() {
 				array(
 					'selector' => ' > .alignleft',
 					'rules'    => array(
-						'float'               => 'left',
-						'margin-inline-start' => '0',
-						'margin-inline-end'   => '2em',
+						'float'        => 'left',
+						'margin-left'  => '0',
+						'margin-right' => '2em',
 					),
 				),
 				array(
 					'selector' => ' > .alignright',
 					'rules'    => array(
-						'float'               => 'right',
-						'margin-inline-start' => '2em',
-						'margin-inline-end'   => '0',
+						'float'        => 'right',
+						'margin-left'  => '2em',
+						'margin-right' => '0',
 					),
 				),
 				array(
@@ -362,17 +373,17 @@ function wp_get_layout_definitions() {
 				array(
 					'selector' => ' > .alignleft',
 					'rules'    => array(
-						'float'               => 'left',
-						'margin-inline-start' => '0',
-						'margin-inline-end'   => '2em',
+						'float'        => 'left',
+						'margin-left'  => '0',
+						'margin-right' => '2em',
 					),
 				),
 				array(
 					'selector' => ' > .alignright',
 					'rules'    => array(
-						'float'               => 'right',
-						'margin-inline-start' => '2em',
-						'margin-inline-end'   => '0',
+						'float'        => 'right',
+						'margin-left'  => '2em',
+						'margin-right' => '0',
 					),
 				),
 				array(
@@ -760,7 +771,11 @@ function wp_get_layout_style( $selector, $layout, $has_block_gap_support = false
 		);
 
 		if ( 'horizontal' === $layout_orientation ) {
-			$justify_content_options    += array( 'space-between' => 'space-between' );
+			$justify_content_options    += array(
+				'space-between' => 'space-between',
+				'space-around'  => 'space-around',
+				'space-evenly'  => 'space-evenly',
+			);
 			$vertical_alignment_options += array( 'stretch' => 'stretch' );
 		} else {
 			$justify_content_options    += array( 'stretch' => 'stretch' );
@@ -1022,8 +1037,6 @@ function wp_get_layout_style( $selector, $layout, $has_block_gap_support = false
  * @return string Filtered block content.
  */
 function wp_render_layout_support_flag( $block_content, $block ) {
-	static $global_styles = null;
-
 	$block_type            = WP_Block_Type_Registry::get_instance()->get_registered( $block['blockName'] );
 	$block_supports_layout = block_has_support( $block_type, 'layout', false ) || block_has_support( $block_type, '__experimentalLayout', false );
 	$style_attr            = $block['attrs']['style'] ?? array();
@@ -1241,10 +1254,8 @@ function wp_render_layout_support_flag( $block_content, $block ) {
 
 		// Get default blockGap value from global styles for use in layouts like grid.
 		// Check style variation first, then block-specific styles, then fall back to root styles.
-		$block_name = $block['blockName'] ?? '';
-		if ( null === $global_styles ) {
-			$global_styles = wp_get_global_styles();
-		}
+		$block_name    = $block['blockName'] ?? '';
+		$global_styles = wp_get_global_styles();
 
 		// Check if the block has an active style variation with a blockGap value.
 		// Only check the registry if the className contains a variation class to avoid unnecessary lookups.

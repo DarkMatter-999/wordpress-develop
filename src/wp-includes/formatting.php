@@ -611,6 +611,8 @@ function wpautop( $text, $br = true ) {
  *
  * @param string $input The text which has to be formatted.
  * @return string[] Array of the formatted text.
+ *
+ * @phpstan-return non-empty-list<string>
  */
 function wp_html_split( $input ) {
 	return preg_split( get_html_split_regex(), $input, -1, PREG_SPLIT_DELIM_CAPTURE );
@@ -727,6 +729,8 @@ function _get_wptexturize_split_regex( $shortcode_regex = '' ) {
  *
  * @param string[] $tagnames Array of shortcodes to find.
  * @return string The regular expression.
+ *
+ * @phpstan-pure
  */
 function _get_wptexturize_shortcode_regex( $tagnames ) {
 	$tagregexp = implode( '|', array_map( 'preg_quote', $tagnames ) );
@@ -2054,9 +2058,9 @@ function sanitize_file_name( $filename ) {
 		 * The “Zs” in the pattern selects characters in the `Space_Separator`
 		 * category, which is what Unicode considers space characters.
 		 *
-		 * @see https://www.unicode.org/reports/tr44/#General_Category_Values
-		 * @see https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-6/#G17548
-		 * @see https://www.php.net/manual/en/regexp.reference.unicode.php
+		 * @link https://www.unicode.org/reports/tr44/#General_Category_Values
+		 * @link https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-6/#G17548
+		 * @link https://www.php.net/manual/en/regexp.reference.unicode.php
 		 */
 		$filename = preg_replace( '#\p{Zs}#siu', ' ', $filename );
 	}
@@ -2187,7 +2191,7 @@ function sanitize_user( $username, $strict = false ) {
  *
  * @since 3.0.0
  *
- * @param string $key String key.
+ * @param mixed $key String key. Other scalars are cast to a string; any other type yields an empty string.
  * @return string Sanitized key.
  * @phpstan-return lowercase-string
  */
@@ -2195,7 +2199,7 @@ function sanitize_key( $key ) {
 	$sanitized_key = '';
 
 	if ( is_scalar( $key ) ) {
-		$sanitized_key = strtolower( $key );
+		$sanitized_key = strtolower( (string) $key );
 		$sanitized_key = preg_replace( '/[^a-z0-9_\-]/', '', $sanitized_key );
 	}
 
@@ -2205,7 +2209,8 @@ function sanitize_key( $key ) {
 	 * @since 3.0.0
 	 *
 	 * @param string $sanitized_key Sanitized key.
-	 * @param string $key           The key prior to sanitization.
+	 * @param mixed  $key           The key prior to sanitization.
+	 * @phpstan-param lowercase-string $sanitized_key
 	 */
 	return apply_filters( 'sanitize_key', $sanitized_key, $key );
 }
@@ -2655,8 +2660,8 @@ function force_balance_tags( $text ) {
 	 * To get the pattern as a string without the comments paste into a PHP
 	 * REPL like `php -a`.
 	 *
-	 * @see https://html.spec.whatwg.org/#elements-2
-	 * @see https://html.spec.whatwg.org/multipage/custom-elements.html#valid-custom-element-name
+	 * @link https://html.spec.whatwg.org/#elements-2
+	 * @link https://html.spec.whatwg.org/multipage/custom-elements.html#valid-custom-element-name
 	 *
 	 * @example
 	 * ~# php -a
@@ -2834,6 +2839,8 @@ function format_to_edit( $content, $rich_text = false ) {
  * @param int $threshold  Digit places number needs to be to not have zeros added.
  * @return string Adds leading zeros to number if needed.
  *
+ * @phpstan-pure
+ * @phpstan-param non-negative-int $threshold
  * @phpstan-return (
  *     $threshold is 0
  *         ? lowercase-string&non-empty-string&numeric-string
@@ -2855,6 +2862,8 @@ function zeroise( $number, $threshold ) {
  *
  * @param string $value Value to which backslashes will be added.
  * @return string String with backslashes inserted.
+ *
+ * @phpstan-pure
  */
 function backslashit( $value ) {
 	if ( isset( $value[0] ) && $value[0] >= '0' && $value[0] <= '9' ) {
@@ -2878,6 +2887,7 @@ function backslashit( $value ) {
  * @return string String with trailing slash added.
  *
  * @phpstan-return non-falsy-string
+ * @phpstan-pure
  */
 function trailingslashit( $value ) {
 	return untrailingslashit( $value ) . '/';
@@ -2893,6 +2903,8 @@ function trailingslashit( $value ) {
  *
  * @param string $value Value from which trailing slashes will be removed.
  * @return string String without the trailing slashes.
+ *
+ * @phpstan-pure
  */
 function untrailingslashit( $value ) {
 	return rtrim( $value, '/\\' );
@@ -2939,8 +2951,12 @@ function stripslashes_from_strings_only( $value ) {
  *
  * @since 2.2.0
  *
- * @param mixed $value The array or string to be encoded.
- * @return mixed The encoded value.
+ * @param mixed[]|object|scalar $value The array, object, or scalar to be encoded.
+ * @return mixed[]|object|string The encoded value.
+ *
+ * @phpstan-template T of mixed[]|object|scalar
+ * @phpstan-param T $value
+ * @phpstan-return (T is array ? array<key-of<T>, mixed> : (T is object ? T : string))
  */
 function urlencode_deep( $value ) {
 	return map_deep( $value, 'urlencode' );
@@ -2951,8 +2967,12 @@ function urlencode_deep( $value ) {
  *
  * @since 3.4.0
  *
- * @param mixed $value The array or string to be encoded.
- * @return mixed The encoded value.
+ * @param mixed[]|object|scalar $value The array, object, or scalar to be encoded.
+ * @return mixed[]|object|string The encoded value.
+ *
+ * @phpstan-template T of mixed[]|object|scalar
+ * @phpstan-param T $value
+ * @phpstan-return (T is array ? array<key-of<T>, mixed> : (T is object ? T : string))
  */
 function rawurlencode_deep( $value ) {
 	return map_deep( $value, 'rawurlencode' );
@@ -2963,8 +2983,12 @@ function rawurlencode_deep( $value ) {
  *
  * @since 4.4.0
  *
- * @param mixed $value The array or string to be decoded.
- * @return mixed The decoded value.
+ * @param mixed[]|object|scalar $value The array, object, or scalar to be decoded.
+ * @return mixed[]|object|string The decoded value.
+ *
+ * @phpstan-template T of mixed[]|object|scalar
+ * @phpstan-param T $value
+ * @phpstan-return (T is array ? array<key-of<T>, mixed> : (T is object ? T : string))
  */
 function urldecode_deep( $value ) {
 	return map_deep( $value, 'urldecode' );
@@ -3005,6 +3029,8 @@ function urldecode_deep( $value ) {
  * @param string $email_address Email address.
  * @param int    $hex_encoding  Optional. Set to 1 to enable hex encoding.
  * @return string Converted email address.
+ *
+ * @phpstan-param 0|1 $hex_encoding
  */
 function antispambot( $email_address, $hex_encoding = 0 ) {
 	$obfuscated     = '';
@@ -3306,6 +3332,8 @@ function make_clickable( $text ) {
  * @param string $text   The string to split.
  * @param int    $goal   The desired chunk length.
  * @return array Numeric array of chunks.
+ *
+ * @phpstan-pure
  */
 function _split_str_by_whitespace( $text, $goal ) {
 	$chunks = array();
@@ -3687,7 +3715,7 @@ function is_email( $email, $deprecated = false ) {
 		 *
 		 * @param string|false $is_email The email address if successfully passed the is_email() checks, false otherwise.
 		 * @param string       $email    The email address being checked.
-		 * @param string       $context  Context under which the email was tested.
+		 * @param string|null  $context  Context under which the email was tested, or null when valid.
 		 */
 		return apply_filters( 'is_email', false, $email, 'email_too_short' );
 	}
@@ -4012,46 +4040,28 @@ function human_time_diff( $from, $to = 0 ) {
 		}
 		/* translators: Time difference between two dates, in seconds. %s: Number of seconds. */
 		$since = sprintf( _n( '%s second', '%s seconds', $secs ), $secs );
-	} elseif ( $diff < HOUR_IN_SECONDS && $diff >= MINUTE_IN_SECONDS ) {
-		$mins = round( $diff / MINUTE_IN_SECONDS );
-		if ( $mins <= 1 ) {
-			$mins = 1;
-		}
+	} elseif ( $diff < HOUR_IN_SECONDS ) {
+		$mins = (int) round( $diff / MINUTE_IN_SECONDS );
 		/* translators: Time difference between two dates, in minutes. %s: Number of minutes. */
 		$since = sprintf( _n( '%s minute', '%s minutes', $mins ), $mins );
-	} elseif ( $diff < DAY_IN_SECONDS && $diff >= HOUR_IN_SECONDS ) {
-		$hours = round( $diff / HOUR_IN_SECONDS );
-		if ( $hours <= 1 ) {
-			$hours = 1;
-		}
+	} elseif ( $diff < DAY_IN_SECONDS ) {
+		$hours = (int) round( $diff / HOUR_IN_SECONDS );
 		/* translators: Time difference between two dates, in hours. %s: Number of hours. */
 		$since = sprintf( _n( '%s hour', '%s hours', $hours ), $hours );
-	} elseif ( $diff < WEEK_IN_SECONDS && $diff >= DAY_IN_SECONDS ) {
-		$days = round( $diff / DAY_IN_SECONDS );
-		if ( $days <= 1 ) {
-			$days = 1;
-		}
+	} elseif ( $diff < WEEK_IN_SECONDS ) {
+		$days = (int) round( $diff / DAY_IN_SECONDS );
 		/* translators: Time difference between two dates, in days. %s: Number of days. */
 		$since = sprintf( _n( '%s day', '%s days', $days ), $days );
-	} elseif ( $diff < MONTH_IN_SECONDS && $diff >= WEEK_IN_SECONDS ) {
-		$weeks = round( $diff / WEEK_IN_SECONDS );
-		if ( $weeks <= 1 ) {
-			$weeks = 1;
-		}
+	} elseif ( $diff < MONTH_IN_SECONDS ) {
+		$weeks = (int) round( $diff / WEEK_IN_SECONDS );
 		/* translators: Time difference between two dates, in weeks. %s: Number of weeks. */
 		$since = sprintf( _n( '%s week', '%s weeks', $weeks ), $weeks );
-	} elseif ( $diff < YEAR_IN_SECONDS && $diff >= MONTH_IN_SECONDS ) {
-		$months = round( $diff / MONTH_IN_SECONDS );
-		if ( $months <= 1 ) {
-			$months = 1;
-		}
+	} elseif ( $diff < YEAR_IN_SECONDS ) {
+		$months = (int) round( $diff / MONTH_IN_SECONDS );
 		/* translators: Time difference between two dates, in months. %s: Number of months. */
 		$since = sprintf( _n( '%s month', '%s months', $months ), $months );
-	} elseif ( $diff >= YEAR_IN_SECONDS ) {
-		$years = round( $diff / YEAR_IN_SECONDS );
-		if ( $years <= 1 ) {
-			$years = 1;
-		}
+	} else {
+		$years = (int) round( $diff / YEAR_IN_SECONDS );
 		/* translators: Time difference between two dates, in years. %s: Number of years. */
 		$since = sprintf( _n( '%s year', '%s years', $years ), $years );
 	}
@@ -4183,7 +4193,9 @@ function wp_trim_words( $text, $num_words = 55, $more = null ) {
 
 	$original_text = $text;
 	$text          = wp_strip_all_tags( $text );
-	$num_words     = (int) $num_words;
+
+	// Leave room for the one extra word requested below, so the limit stays an integer.
+	$num_words = min( (int) $num_words, PHP_INT_MAX - 1 );
 
 	if ( str_starts_with( wp_get_word_count_type(), 'characters' ) && preg_match( '/^utf\-?8$/i', get_option( 'blog_charset' ) ) ) {
 		$text = trim( preg_replace( "/[\n\r\t ]+/", ' ', $text ), ' ' );
@@ -4982,6 +4994,7 @@ function wp_make_link_relative( $link ) {
  * of functions depending on the $option.
  *
  * @since 2.0.5
+ * @since 7.1.5 The `show_on_front` option is sanitized.
  *
  * @global wpdb $wpdb WordPress database abstraction object.
  *
@@ -5202,6 +5215,7 @@ function sanitize_option( $option, $value ) {
 		case 'permalink_structure':
 		case 'category_base':
 		case 'tag_base':
+		case 'wp_random_base':
 			$value = $wpdb->strip_invalid_text_for_column( $wpdb->options, 'option_value', $value );
 			if ( is_wp_error( $value ) ) {
 				$error = $value->get_error_message();
@@ -5218,6 +5232,13 @@ function sanitize_option( $option, $value ) {
 					__( 'A structure tag is required when using custom permalinks. <a href="%s">Learn more</a>' ),
 					__( 'https://wordpress.org/documentation/article/customize-permalinks/#choosing-your-permalink-structure' )
 				);
+			}
+			break;
+
+		case 'show_on_front':
+			// Any value other than 'page' is treated as 'posts'.
+			if ( 'page' !== $value ) {
+				$value = 'posts';
 			}
 			break;
 
@@ -5945,6 +5966,8 @@ function sanitize_trackback_urls( $to_ping ) {
  *         T is array ? array<key-of<T>, ( value-of<T> is string ? string : value-of<T> )> : T
  *     )
  * )
+ *
+ * @phpstan-pure
  */
 function wp_slash( $value ) {
 	if ( is_array( $value ) ) {
@@ -6374,6 +6397,8 @@ function wp_staticize_emoji_for_email( $mail ) {
  *
  * @param string $type Optional. Which array type to return. Accepts 'partials' or 'entities', default 'entities'.
  * @return array An array to match all emoji that WordPress recognises.
+ *
+ * @phpstan-pure
  */
 function _wp_emoji_list( $type = 'entities' ) {
 	// Do not remove the START/END comments - they're used to find where to insert the arrays.
@@ -6399,6 +6424,8 @@ function _wp_emoji_list( $type = 'entities' ) {
  * @param string $url    URL to shorten.
  * @param int    $length Optional. Maximum length of the shortened URL. Default 35 characters.
  * @return string Shortened URL.
+ *
+ * @phpstan-pure
  */
 function url_shorten( $url, $length = 35 ) {
 	$stripped  = str_replace( array( 'https://', 'http://', 'www.' ), '', $url );

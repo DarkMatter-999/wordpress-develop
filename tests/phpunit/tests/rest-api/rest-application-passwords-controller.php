@@ -439,6 +439,31 @@ class WP_Test_REST_Application_Passwords_Controller extends WP_Test_REST_Control
 	/**
 	 * @ticket 53995
 	 */
+	public function test_update_item_preserves_expiration_when_omitted() {
+		wp_set_current_user( self::$admin );
+		list( , $item ) = WP_Application_Passwords::create_new_application_password(
+			self::$admin,
+			array(
+				'name'    => 'App',
+				'expires' => time() + DAY_IN_SECONDS,
+			)
+		);
+
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/users/me/application-passwords/' . $item['uuid'] );
+		$request->set_body_params( array( 'name' => 'Renamed' ) );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Renamed', $response->get_data()['name'] );
+		$this->assertSame( gmdate( 'Y-m-d\TH:i:s', $item['expires'] ), $response->get_data()['expires'] );
+
+		$stored = WP_Application_Passwords::get_user_application_password( self::$admin, $item['uuid'] );
+		$this->assertSame( $item['expires'], $stored['expires'] );
+	}
+
+	/**
+	 * @ticket 53995
+	 */
 	public function test_update_item_clears_expiration_with_json_null() {
 		wp_set_current_user( self::$admin );
 		list( , $item ) = WP_Application_Passwords::create_new_application_password(
@@ -1186,7 +1211,7 @@ class WP_Test_REST_Application_Passwords_Controller extends WP_Test_REST_Control
 	 *
 	 * @return array
 	 */
-	public function data_wp_is_application_passwords_available() {
+	public static function data_wp_is_application_passwords_available() {
 		return array(
 			'availability not forced'   => array(
 				'expected' => 'default',
