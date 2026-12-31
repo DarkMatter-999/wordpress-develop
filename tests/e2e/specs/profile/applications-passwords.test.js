@@ -167,9 +167,7 @@ test.describe( 'Manage applications passwords', () => {
 				await expect( expiresCell ).toContainText(
 					'July 15, 2028 12:30 am'
 				);
-				await expect( expiresCell ).not.toContainText(
-					'Expired on'
-				);
+				await expect( expiresCell ).not.toContainText( 'Expired on' );
 
 				// Both AJAX-rendered and server-rendered rows must reopen with the site date.
 				await page.locator( '.edit-expires' ).click();
